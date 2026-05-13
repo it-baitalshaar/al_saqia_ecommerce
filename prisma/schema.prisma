@@ -1,0 +1,288 @@
+// Ecommerce Template — Prisma Schema
+// All prices stored as integers in cents (ADR-004)
+// See plan/02-schema.md for full specification
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  READY_FOR_PICKUP
+  PICKED_UP
+  CANCELLED
+  REFUNDED
+}
+
+enum ShippingType {
+  DELIVERY
+  PICKUP
+}
+
+// ---------------------------------------------------------------------------
+// Models
+// ---------------------------------------------------------------------------
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  hashedPassword String
+  name           String
+  role           UserRole @default(USER)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  cart      Cart?
+  orders    Order[]
+  addresses Address[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  image       String?
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id         String   @id @default(cuid())
+  name       String
+  slug       String   @unique
+  description String
+  price          Int
+  compareAtPrice Int?
+  categoryId     String
+  stock          Int      @default(0)
+  isActive   Boolean  @default(true)
+  isFeatured Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  category   Category        @relation(fields: [categoryId], references: [id])
+  variants   ProductVariant[]
+  images     ProductImage[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([categoryId])
+  @@index([isActive])
+  @@map("products")
+}
+
+model ProductVariant {
+  id        String  @id @default(cuid())
+  productId String
+  name      String
+  value     String
+  price     Int
+  stock     Int     @default(0)
+  sku       String?
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([productId, name, value])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  alt       String  @default("")
+  position  Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_images")
+}
+
+model Cart {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String  @id @default(cuid())
+  cartId    String
+  productId String
+  variantId String?
+  quantity  Int     @default(1)
+
+  cart    Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id])
+  variant ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@unique([cartId, productId, variantId])
+  @@map("cart_items")
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  fullName   String
+  line1      String
+  line2      String?
+  city       String
+  state      String
+  postalCode String?
+  country    String
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model ShippingMethod {
+  id                 String       @id @default(cuid())
+  name               String
+  description        String?
+  type               ShippingType
+  price              Int          @default(0)
+  freeAbove          Int?
+  estimatedDays      String?
+  pickupAddress      String?
+  pickupInstructions String?
+  isActive           Boolean      @default(true)
+  position           Int          @default(0)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  orders Order[]
+
+  @@map("shipping_methods")
+}
+
+model StoreSettings {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("store_settings")
+}
+
+model Order {
+  id               String       @id @default(cuid())
+  orderNumber      String       @unique
+  userId           String?
+  addressId        String?
+  shippingMethodId String
+  shippingType     ShippingType
+  status           OrderStatus  @default(PENDING)
+  subtotal         Int
+  shippingCost     Int
+  tax              Int          @default(0)
+  total            Int
+  shippingSnapshot Json
+  trackingNumber   String?
+  adminNotes       String?
+  stripeSessionId  String?      @unique
+  stripePaymentId  String?
+  guestEmail       String?
+  guestPhone       String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  user           User?          @relation(fields: [userId], references: [id])
+  address        Address?       @relation(fields: [addressId], references: [id])
+  shippingMethod ShippingMethod @relation(fields: [shippingMethodId], references: [id])
+  items          OrderItem[]
+  whatsappMessages WhatsappMessage[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([guestEmail])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String  @id @default(cuid())
+  orderId      String
+  productId    String
+  variantId    String?
+  quantity     Int
+  price        Int
+  productName  String
+  variantName  String?
+  variantValue String?
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id])
+  variant ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@map("order_items")
+}
+
+model WhatsappContact {
+  id          String            @id @default(cuid())
+  phoneNumber String            @unique
+  name        String?
+  optedIn     Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  messages WhatsappMessage[]
+
+  @@map("whatsapp_contacts")
+}
+
+model WhatsappMessage {
+  id         String   @id @default(cuid())
+  contactId  String?
+  orderId    String?
+  fromNumber String
+  message    String?
+  type       String   @default("text")
+  direction  String   @default("inbound")
+  status     String   @default("received")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  contact WhatsappContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  order   Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([contactId])
+  @@index([orderId])
+  @@index([fromNumber])
+  @@map("whatsapp_messages")
+}

@@ -1,0 +1,25 @@
+{
+  "name": "My Store",
+  "description": "A modern ecommerce store",
+  "logo": "/images/logo.svg",
+  "favicon": "/favicon.ico",
+  "currency": "AED",
+  "locale": "en-AE",
+  "theme": {
+    "primaryColor": "#0f172a",
+    "accentColor": "#3b82f6"
+  },
+  "contact": {
+    "email": "support@mystore.ae",
+    "phone": "+971-4-123-4567"
+  },
+  "socials": {
+    "twitter": "",
+    "instagram": "https://instagram.com/mystore",
+    "facebook": "",
+    "tiktok": ""
+  },
+  "features": {
+    "reviewsEnabled": false
+  }
+}

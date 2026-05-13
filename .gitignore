@@ -1,0 +1,48 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# next.js
+.next
+out
+
+# production
+build
+dist
+
+# env files
+.env
+.env.local
+.env.*.local
+
+# debug
+npm-debug.log*
+pnpm-debug.log*
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# prisma
+prisma/migrations/**/migration_lock.toml
+
+# uploads (local dev images)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# misc
+*.tsbuildinfo
+next-env.d.ts
+
+# reference files (not part of template)
+Vax-main/
+prompts.md
+ini
+
+/src/generated/prisma
